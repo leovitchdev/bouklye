@@ -1,0 +1,87 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+android {
+    namespace = "ht.nextbouklye.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "ht.nextbouklye.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode 1
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildTypes {
+        debug {
+            // Keep test installations isolated from the user's normal app data.
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+def releaseSigningEnv = [
+    storeFile: System.getenv('NEXT_BOUKLYE_ANDROID_KEYSTORE'),
+    storePassword: System.getenv('NEXT_BOUKLYE_ANDROID_KEYSTORE_PASSWORD'),
+    keyAlias: System.getenv('NEXT_BOUKLYE_ANDROID_KEY_ALIAS'),
+    keyPassword: System.getenv('NEXT_BOUKLYE_ANDROID_KEY_PASSWORD'),
+]
+def hasAnyReleaseSigningValue = releaseSigningEnv.values().any { value -> value != null && !value.trim().isEmpty() }
+def hasAllReleaseSigningValues = releaseSigningEnv.values().every { value -> value != null && !value.trim().isEmpty() }
+
+if (hasAnyReleaseSigningValue && !hasAllReleaseSigningValues) {
+    throw new GradleException('Android release signing needs all four NEXT_BOUKLYE_ANDROID_* environment variables.')
+}
+
+if (hasAllReleaseSigningValues) {
+    def releaseKeystore = file(releaseSigningEnv.storeFile)
+    if (!releaseKeystore.isFile()) {
+        throw new GradleException('NEXT_BOUKLYE_ANDROID_KEYSTORE does not point to a file.')
+    }
+    android.signingConfigs.create('release') {
+        storeFile releaseKeystore
+        storePassword releaseSigningEnv.storePassword
+        keyAlias releaseSigningEnv.keyAlias
+        keyPassword releaseSigningEnv.keyPassword
+    }
+    android.buildTypes.release.signingConfig = android.signingConfigs.getByName('release')
+} else {
+    logger.warn('Android release signing values are not set; assembleRelease will produce an unsigned APK.')
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

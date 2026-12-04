@@ -1,0 +1,54 @@
+{
+  "name": "nextbouklye",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "assets:build": "node scripts/render-assets.mjs",
+    "android:sync": "npm run build && npx cap sync android",
+    "android:verify": "npm run android:sync && node scripts/verify-android-source.mjs",
+    "android:debug": "node scripts/build-android-debug.mjs",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:firebase": "vitest run --config vitest.firebase.config.ts",
+    "firebase:test": "npx --yes firebase-tools@15.38.1 emulators:exec --project demo-kobechec --only storage \"npm run test:firebase\""
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^9.0.2",
+    "@fontsource/poppins": "^5.3.0",
+    "fflate": "^0.8.3",
+    "firebase": "^13.4.0",
+    "hash-wasm": "^4.13.0",
+    "idb": "^8.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "fake-indexeddb": "^6.2.8",
+    "jsdom": "^31.0.1",
+    "oxlint": "^1.94.0",
+    "sharp": "^0.35.6",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tar": "^8.0.5",
+    "@grpc/grpc-js": "^1.14.7"
+  }
+}

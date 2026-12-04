@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">NEXT_BOUKLYE</string>
+    <string name="title_activity_main">NEXT_BOUKLYE</string>
+    <string name="package_name">ht.nextbouklye.app</string>
+    <string name="custom_url_scheme">ht.nextbouklye.app</string>
+</resources>

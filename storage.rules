@@ -1,0 +1,29 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isBackupFileName(name) {
+      return name != null
+        && name.matches('^[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{17}\\.nbvault$');
+    }
+
+    function validArchive() {
+      return request.resource.size > 0
+        && request.resource.size <= 250 * 1024 * 1024
+        && request.resource.contentType == 'application/vnd.next-bouklye.vault'
+        && (request.resource.metadata == null || request.resource.metadata.keys().size() == 0);
+    }
+
+    match /backups/{backupFile} {
+      // The high-entropy paper recovery code is a bearer locator. Never allow listing.
+      allow get: if isBackupFileName(backupFile);
+      allow list: if false;
+      allow create, update: if isBackupFileName(backupFile) && validArchive();
+      allow delete: if isBackupFileName(backupFile);
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
