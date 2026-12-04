@@ -159,7 +159,7 @@ function App() {
   const [speechModalOpen, setSpeechModalOpen] = useState(false)
   const [speechInstallerStatus, setSpeechInstallerStatus] = useState<SpeechInstallerStatus>('prompt')
   const [screen, setScreen] = useState<Screen>('home')
-  const [vaultIntent, setVaultIntent] = useState<'add' | 'restore' | null>(null)
+  const [vaultIntent, setVaultIntent] = useState<'backup' | 'restore' | null>(null)
   const [vaultChoiceOpen, setVaultChoiceOpen] = useState(false)
   const [vaultState, setVaultState] = useState<VaultState>('checking')
   const [settings, setSettings] = useState<VaultSettings>()
@@ -406,7 +406,7 @@ function App() {
   ], [t.navGuide, t.navHome, t.navSafety, t.navVault])
   const themedRoute = screen === 'home' || screen === 'guide' || screen === 'vault' || screen === 'safety'
 
-  function navigateTo(next: Screen, intent: 'add' | 'restore' | null = null) {
+  function navigateTo(next: Screen, intent: 'backup' | 'restore' | null = null) {
     setVaultIntent(intent)
     if (next === screen) return
     window.speechSynthesis?.cancel()
@@ -415,7 +415,7 @@ function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }
 
-  function startVaultAction(intent: 'add' | 'restore') {
+  function startVaultAction(intent: 'backup' | 'restore') {
     setVaultChoiceOpen(false)
     navigateTo('vault', intent)
     window.requestAnimationFrame(() => document.getElementById('main-content')?.focus({ preventScroll: true }))
@@ -941,13 +941,13 @@ function App() {
         open={vaultChoiceOpen}
         title={t.vaultChoiceTitle}
         description={t.vaultChoiceDescription}
-        addTitle={t.vaultChoiceAddTitle}
-        addDescription={t.vaultChoiceAddDescription}
+        backupTitle={t.vaultChoiceBackupTitle}
+        backupDescription={t.vaultChoiceBackupDescription}
         recoverTitle={t.vaultChoiceRecoverTitle}
         recoverDescription={t.vaultChoiceRecoverDescription}
         closeLabel={t.vaultChoiceClose}
         onClose={() => setVaultChoiceOpen(false)}
-        onAdd={() => startVaultAction('add')}
+        onBackup={() => startVaultAction('backup')}
         onRecover={() => startVaultAction('restore')}
       />
       <SpeechLanguageModal
@@ -1179,7 +1179,7 @@ interface VaultProps {
   pendingFile?: File
   pendingUrl: string
   records: VaultSummary[]
-  vaultIntent: 'add' | 'restore' | null
+  vaultIntent: 'backup' | 'restore' | null
   openedRecord?: OpenedRecord
   keyReady: boolean
   onPasswordChange: (value: string) => void
@@ -1212,10 +1212,10 @@ function VaultScreen(props: VaultProps) {
   const fileRestoreRef = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     if (!keyReady) return
-    if (props.vaultIntent === 'add') {
-      const addProof = document.getElementById('vault-add-proof')
-      addProof?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      addProof?.querySelector('input')?.focus({ preventScroll: true })
+    if (props.vaultIntent === 'backup') {
+      const backupPanel = document.getElementById('vault-backup-panel')
+      backupPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      backupPanel?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
     }
     if (props.vaultIntent === 'restore') {
       if (remoteRestoreRef.current) remoteRestoreRef.current.open = true
@@ -1237,7 +1237,7 @@ function VaultScreen(props: VaultProps) {
         <div className="vault-content">
           <div className="vault-content-heading">{records.length > 0 && <h2>{t.recordsTitle}</h2>}<button className="vault-lock-button" onClick={props.onLock} type="button"><img alt="" src="/assets/icons/lock.webp" />{t.lock}</button></div>
           {pendingFile && <section className="pending-card"><img src={pendingUrl} alt={`${t.selectedImage}: ${pendingFile.name}`} /><div className="pending-info"><strong>{pendingFile.name}</strong><small>{formatBytes(pendingFile.size)} · {pendingFile.type.toUpperCase()}</small><div className="inline-actions"><button className="button button-primary" disabled={busy} onClick={props.onImageSave} type="button">{busy ? t.loading : t.encryptAndSave}</button><button className="button button-quiet" onClick={props.onCancelPending} type="button">{t.cancel}</button></div></div></section>}
-          {records.length === 0 ? <section className="vault-empty-card"><img alt="" src="/assets/icons/vault.webp" /><p>{t.noRecords}</p><ProofFilePicker id="vault-add-proof" label={t.addProof} onCancel={props.onImagePickerCancel} onChoose={props.onImageChoose} onOpen={props.onImagePickerOpen} /></section> : <section className="vault-records-card"><ul className="record-list">{records.map((record) => <li key={record.id}><button className="record-button" onClick={() => props.onOpenRecord(record)} type="button"><span className="record-file-icon" aria-hidden="true">▧</span><span className="record-copy"><strong>{record.metadata.sha256 ? record.metadata.name : t.unreadableFile}</strong><small>{formatBytes(record.metadata.size)}{record.metadata.createdAt ? ` · ${new Date(record.metadata.createdAt).toLocaleDateString()}` : ''}</small></span><span className="record-arrow" aria-hidden="true">↗</span></button></li>)}</ul><ProofFilePicker id="vault-add-proof" className="vault-records-add" label={t.addProof} onCancel={props.onImagePickerCancel} onChoose={props.onImageChoose} onOpen={props.onImagePickerOpen} /></section>}
+          {records.length === 0 ? <section className="vault-empty-card"><img alt="" src="/assets/icons/vault.webp" /><p>{t.noRecords}</p><ProofFilePicker label={t.addProof} onCancel={props.onImagePickerCancel} onChoose={props.onImageChoose} onOpen={props.onImagePickerOpen} /></section> : <section className="vault-records-card"><ul className="record-list">{records.map((record) => <li key={record.id}><button className="record-button" onClick={() => props.onOpenRecord(record)} type="button"><span className="record-file-icon" aria-hidden="true">▧</span><span className="record-copy"><strong>{record.metadata.sha256 ? record.metadata.name : t.unreadableFile}</strong><small>{formatBytes(record.metadata.size)}{record.metadata.createdAt ? ` · ${new Date(record.metadata.createdAt).toLocaleDateString()}` : ''}</small></span><span className="record-arrow" aria-hidden="true">↗</span></button></li>)}</ul><ProofFilePicker className="vault-records-add" label={t.addProof} onCancel={props.onImagePickerCancel} onChoose={props.onImageChoose} onOpen={props.onImagePickerOpen} /></section>}
           {openedRecord?.blob.size ? <section className="panel selected-record"><div className="section-heading"><div><span className="eyebrow">{t.selectedRecord}</span><h2>{openedRecord.metadata.name}</h2></div><button className="button button-danger-quiet" onClick={props.onDeleteRecord} type="button">{t.deleteRecord}</button></div><p className="microcopy">{formatBytes(openedRecord.metadata.size)} · SHA-256&nbsp; <code>{openedRecord.metadata.sha256.slice(0, 16)}…</code></p><RedactionEditor key={openedRecord.id} filename={openedRecord.metadata.name} onMessage={props.onMessage} source={openedRecord.blob} t={t} /></section> : null}
           <details className="vault-restore-details remote-restore-details" open={props.vaultIntent === 'restore'} ref={remoteRestoreRef}><summary>{t.remoteRestoreTitle}</summary><RemoteRestoreForm {...props} /></details>
           <div id="vault-backup-panel"><RemoteBackupPanel busy={busy} configured={props.remoteBackupConfigured} onUpload={props.onRemoteUpload} t={t} /></div>
@@ -1248,14 +1248,14 @@ function VaultScreen(props: VaultProps) {
   )
 }
 
-function ProofFilePicker({ className = '', id, label, onCancel, onChoose, onOpen }: { className?: string; id?: string; label: string; onCancel: () => void; onChoose: (event: React.ChangeEvent<HTMLInputElement>) => void; onOpen: () => void }) {
+function ProofFilePicker({ className = '', label, onCancel, onChoose, onOpen }: { className?: string; label: string; onCancel: () => void; onChoose: (event: React.ChangeEvent<HTMLInputElement>) => void; onOpen: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const input = inputRef.current
     input?.addEventListener('cancel', onCancel)
     return () => input?.removeEventListener('cancel', onCancel)
   }, [onCancel])
-  return <label className={`vault-add-button ${className}`.trim()} id={id}>{label}<input ref={inputRef} accept="image/jpeg,image/png" aria-label={label} onChange={onChoose} onClick={onOpen} type="file" /></label>
+  return <label className={`vault-add-button ${className}`.trim()}>{label}<input ref={inputRef} accept="image/jpeg,image/png" aria-label={label} onChange={onChoose} onClick={onOpen} type="file" /></label>
 }
 
 function VaultAccess(props: VaultProps) {

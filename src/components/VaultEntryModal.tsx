@@ -4,13 +4,13 @@ interface Props {
   open: boolean
   title: string
   description: string
-  addTitle: string
-  addDescription: string
+  backupTitle: string
+  backupDescription: string
   recoverTitle: string
   recoverDescription: string
   closeLabel: string
   onClose: () => void
-  onAdd: () => void
+  onBackup: () => void
   onRecover: () => void
 }
 
@@ -67,11 +67,11 @@ export function VaultEntryModal(props: Props) {
         <h2 id="vault-choice-title">{props.title}</h2>
         <p className="vault-choice-description" id="vault-choice-description">{props.description}</p>
         <div className="vault-choice-options">
-          <button className="vault-choice-option" onClick={props.onAdd} type="button">
+          <button className="vault-choice-option" onClick={props.onBackup} type="button">
             <span aria-hidden="true" className="vault-choice-icon vault-choice-icon-add">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3.5h8l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V3.5Z"/><path d="M14 3.5v4h4M12 11v7m-3.5-3.5h7"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V4m-4 4 4-4 4 4"/><path d="M5 14v5.5h14V14"/><path d="M7 19.5v-2h10v2"/></svg>
             </span>
-            <span className="vault-choice-copy"><strong>{props.addTitle}</strong><small>{props.addDescription}</small></span>
+            <span className="vault-choice-copy"><strong>{props.backupTitle}</strong><small>{props.backupDescription}</small></span>
             <span aria-hidden="true" className="vault-choice-arrow">›</span>
           </button>
           <button className="vault-choice-option" onClick={props.onRecover} type="button">
