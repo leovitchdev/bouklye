@@ -8,6 +8,8 @@ NEXT_BOUKLYE is an experimental, bilingual (French / Haitian Creole) local evide
 
 Les exigences centrales pour le design, l’accessibilité, la page Sécurité, les contacts haïtiens et la future sauvegarde serveur facultative sont dans [EXIGENCES_PRODUIT_ET_DESIGN.md](EXIGENCES_PRODUIT_ET_DESIGN.md). Ce document complète la présentation du projet; il ne décrit pas des fonctionnalités serveur déjà livrées.
 
+L’application d’enquête publique est publiée sur [bouklye.org/enquete](https://bouklye.org/enquete/) depuis `public/enquete/`. Voir [ENQUETE_INTEGRATION.md](ENQUETE_INTEGRATION.md) pour son build, son routage et les vérifications de déploiement.
+
 ## Run locally
 
 Requirements: Node.js 22.12 or newer and npm.
