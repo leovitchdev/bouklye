@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { RedactionEditor } from './components/RedactionEditor'
 import { RemoteBackupPanel } from './components/RemoteBackupPanel'
 import { SpeechLanguageModal, type SpeechInstallerStatus } from './components/SpeechLanguageModal'
+import { VaultEntryModal } from './components/VaultEntryModal'
 import { copy, type Language } from './i18n'
 import { createVaultSettings, unlockVault, type VaultSettings } from './lib/crypto'
 import { exportFile, isNativeApp } from './lib/fileExport'
@@ -158,7 +159,8 @@ function App() {
   const [speechModalOpen, setSpeechModalOpen] = useState(false)
   const [speechInstallerStatus, setSpeechInstallerStatus] = useState<SpeechInstallerStatus>('prompt')
   const [screen, setScreen] = useState<Screen>('home')
-  const [backupIntent, setBackupIntent] = useState(false)
+  const [vaultIntent, setVaultIntent] = useState<'add' | 'restore' | null>(null)
+  const [vaultChoiceOpen, setVaultChoiceOpen] = useState(false)
   const [vaultState, setVaultState] = useState<VaultState>('checking')
   const [settings, setSettings] = useState<VaultSettings>()
   const [key, setKey] = useState<CryptoKey>()
@@ -404,13 +406,19 @@ function App() {
   ], [t.navGuide, t.navHome, t.navSafety, t.navVault])
   const themedRoute = screen === 'home' || screen === 'guide' || screen === 'vault' || screen === 'safety'
 
-  function navigateTo(next: Screen, intent: 'backup' | null = null) {
-    setBackupIntent(intent === 'backup')
+  function navigateTo(next: Screen, intent: 'add' | 'restore' | null = null) {
+    setVaultIntent(intent)
     if (next === screen) return
     window.speechSynthesis?.cancel()
     setIsSpeaking(false)
     setScreen(next)
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }
+
+  function startVaultAction(intent: 'add' | 'restore') {
+    setVaultChoiceOpen(false)
+    navigateTo('vault', intent)
+    window.requestAnimationFrame(() => document.getElementById('main-content')?.focus({ preventScroll: true }))
   }
 
   function changeLanguage(next: Language) {
@@ -877,7 +885,7 @@ function App() {
         </aside>
         <main id="main-content" tabIndex={-1} className={`main-content ${screen === 'home' ? 'home-main' : ''}`}>
           {notice && <div className="toast" role="status" aria-live="polite"><span aria-hidden="true">✓</span>{notice}<button aria-label={t.cancel} onClick={() => setNotice('')} type="button">×</button></div>}
-          {screen === 'home' && <HomeScreen t={t} onNavigate={navigateTo} onStartBackup={() => navigateTo('vault', 'backup')} />}
+          {screen === 'home' && <HomeScreen t={t} onNavigate={navigateTo} onStartBackup={() => setVaultChoiceOpen(true)} />}
           {screen === 'guide' && <GuideScreen onNavigate={navigateTo} t={t} />}
           {screen === 'safety' && <SafetyScreen t={t} />}
           {screen === 'vault' && (
@@ -910,7 +918,7 @@ function App() {
               pendingFile={pendingFile}
               pendingUrl={pendingUrl}
               records={records}
-              backupIntent={backupIntent}
+              vaultIntent={vaultIntent}
               restoreFile={restoreFile}
               restorePassword={restorePassword}
               remoteBackupConfigured={Boolean(remoteBackupStorage)}
@@ -929,6 +937,19 @@ function App() {
           </footer>
         </main>
       </div>
+      <VaultEntryModal
+        open={vaultChoiceOpen}
+        title={t.vaultChoiceTitle}
+        description={t.vaultChoiceDescription}
+        addTitle={t.vaultChoiceAddTitle}
+        addDescription={t.vaultChoiceAddDescription}
+        recoverTitle={t.vaultChoiceRecoverTitle}
+        recoverDescription={t.vaultChoiceRecoverDescription}
+        closeLabel={t.vaultChoiceClose}
+        onClose={() => setVaultChoiceOpen(false)}
+        onAdd={() => startVaultAction('add')}
+        onRecover={() => startVaultAction('restore')}
+      />
       <SpeechLanguageModal
         open={speechModalOpen}
         isAndroid={isAndroidTtsInstallerAvailable()}
@@ -1158,7 +1179,7 @@ interface VaultProps {
   pendingFile?: File
   pendingUrl: string
   records: VaultSummary[]
-  backupIntent: boolean
+  vaultIntent: 'add' | 'restore' | null
   openedRecord?: OpenedRecord
   keyReady: boolean
   onPasswordChange: (value: string) => void
@@ -1187,12 +1208,21 @@ interface VaultProps {
 
 function VaultScreen(props: VaultProps) {
   const { t, busy, pendingFile, pendingUrl, records, openedRecord, keyReady } = props
-  const backupPanelRef = useRef<HTMLDivElement>(null)
+  const remoteRestoreRef = useRef<HTMLDetailsElement>(null)
+  const fileRestoreRef = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
-    if (props.backupIntent && keyReady) {
-      backupPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (!keyReady) return
+    if (props.vaultIntent === 'add') {
+      const addProof = document.getElementById('vault-add-proof')
+      addProof?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      addProof?.querySelector('input')?.focus({ preventScroll: true })
     }
-  }, [keyReady, props.backupIntent])
+    if (props.vaultIntent === 'restore') {
+      if (remoteRestoreRef.current) remoteRestoreRef.current.open = true
+      if (fileRestoreRef.current) fileRestoreRef.current.open = true
+      remoteRestoreRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [keyReady, props.vaultIntent])
   return (
     <div className="vault-page">
       <section className="vault-hero">
@@ -1207,24 +1237,25 @@ function VaultScreen(props: VaultProps) {
         <div className="vault-content">
           <div className="vault-content-heading">{records.length > 0 && <h2>{t.recordsTitle}</h2>}<button className="vault-lock-button" onClick={props.onLock} type="button"><img alt="" src="/assets/icons/lock.webp" />{t.lock}</button></div>
           {pendingFile && <section className="pending-card"><img src={pendingUrl} alt={`${t.selectedImage}: ${pendingFile.name}`} /><div className="pending-info"><strong>{pendingFile.name}</strong><small>{formatBytes(pendingFile.size)} · {pendingFile.type.toUpperCase()}</small><div className="inline-actions"><button className="button button-primary" disabled={busy} onClick={props.onImageSave} type="button">{busy ? t.loading : t.encryptAndSave}</button><button className="button button-quiet" onClick={props.onCancelPending} type="button">{t.cancel}</button></div></div></section>}
-          {records.length === 0 ? <section className="vault-empty-card"><img alt="" src="/assets/icons/vault.webp" /><p>{t.noRecords}</p><ProofFilePicker label={t.addProof} onCancel={props.onImagePickerCancel} onChoose={props.onImageChoose} onOpen={props.onImagePickerOpen} /></section> : <section className="vault-records-card"><ul className="record-list">{records.map((record) => <li key={record.id}><button className="record-button" onClick={() => props.onOpenRecord(record)} type="button"><span className="record-file-icon" aria-hidden="true">▧</span><span className="record-copy"><strong>{record.metadata.sha256 ? record.metadata.name : t.unreadableFile}</strong><small>{formatBytes(record.metadata.size)}{record.metadata.createdAt ? ` · ${new Date(record.metadata.createdAt).toLocaleDateString()}` : ''}</small></span><span className="record-arrow" aria-hidden="true">↗</span></button></li>)}</ul><ProofFilePicker className="vault-records-add" label={t.addProof} onCancel={props.onImagePickerCancel} onChoose={props.onImageChoose} onOpen={props.onImagePickerOpen} /></section>}
+          {records.length === 0 ? <section className="vault-empty-card"><img alt="" src="/assets/icons/vault.webp" /><p>{t.noRecords}</p><ProofFilePicker id="vault-add-proof" label={t.addProof} onCancel={props.onImagePickerCancel} onChoose={props.onImageChoose} onOpen={props.onImagePickerOpen} /></section> : <section className="vault-records-card"><ul className="record-list">{records.map((record) => <li key={record.id}><button className="record-button" onClick={() => props.onOpenRecord(record)} type="button"><span className="record-file-icon" aria-hidden="true">▧</span><span className="record-copy"><strong>{record.metadata.sha256 ? record.metadata.name : t.unreadableFile}</strong><small>{formatBytes(record.metadata.size)}{record.metadata.createdAt ? ` · ${new Date(record.metadata.createdAt).toLocaleDateString()}` : ''}</small></span><span className="record-arrow" aria-hidden="true">↗</span></button></li>)}</ul><ProofFilePicker id="vault-add-proof" className="vault-records-add" label={t.addProof} onCancel={props.onImagePickerCancel} onChoose={props.onImageChoose} onOpen={props.onImagePickerOpen} /></section>}
           {openedRecord?.blob.size ? <section className="panel selected-record"><div className="section-heading"><div><span className="eyebrow">{t.selectedRecord}</span><h2>{openedRecord.metadata.name}</h2></div><button className="button button-danger-quiet" onClick={props.onDeleteRecord} type="button">{t.deleteRecord}</button></div><p className="microcopy">{formatBytes(openedRecord.metadata.size)} · SHA-256&nbsp; <code>{openedRecord.metadata.sha256.slice(0, 16)}…</code></p><RedactionEditor key={openedRecord.id} filename={openedRecord.metadata.name} onMessage={props.onMessage} source={openedRecord.blob} t={t} /></section> : null}
-          <div ref={backupPanelRef} id="vault-backup-panel"><RemoteBackupPanel busy={busy} configured={props.remoteBackupConfigured} onUpload={props.onRemoteUpload} t={t} /></div>
-          <details className="vault-backup-details"><summary>{t.backupTitle}</summary><BackupPanel {...props} /></details>
+          <details className="vault-restore-details remote-restore-details" open={props.vaultIntent === 'restore'} ref={remoteRestoreRef}><summary>{t.remoteRestoreTitle}</summary><RemoteRestoreForm {...props} /></details>
+          <div id="vault-backup-panel"><RemoteBackupPanel busy={busy} configured={props.remoteBackupConfigured} onUpload={props.onRemoteUpload} t={t} /></div>
+          <details className="vault-backup-details" open={props.vaultIntent === 'restore'} ref={fileRestoreRef}><summary>{t.backupTitle}</summary><BackupPanel {...props} /></details>
         </div>
       )}
     </div>
   )
 }
 
-function ProofFilePicker({ className = '', label, onCancel, onChoose, onOpen }: { className?: string; label: string; onCancel: () => void; onChoose: (event: React.ChangeEvent<HTMLInputElement>) => void; onOpen: () => void }) {
+function ProofFilePicker({ className = '', id, label, onCancel, onChoose, onOpen }: { className?: string; id?: string; label: string; onCancel: () => void; onChoose: (event: React.ChangeEvent<HTMLInputElement>) => void; onOpen: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const input = inputRef.current
     input?.addEventListener('cancel', onCancel)
     return () => input?.removeEventListener('cancel', onCancel)
   }, [onCancel])
-  return <label className={`vault-add-button ${className}`.trim()}>{label}<input ref={inputRef} accept="image/jpeg,image/png" aria-label={label} onChange={onChoose} onClick={onOpen} type="file" /></label>
+  return <label className={`vault-add-button ${className}`.trim()} id={id}>{label}<input ref={inputRef} accept="image/jpeg,image/png" aria-label={label} onChange={onChoose} onClick={onOpen} type="file" /></label>
 }
 
 function VaultAccess(props: VaultProps) {
@@ -1235,10 +1266,15 @@ function VaultAccess(props: VaultProps) {
       <div className="vault-setup-copy"><span className="vault-eyebrow">{vaultState === 'new' ? t.localSetup : t.privateAccess}</span><h2>{vaultState === 'new' ? t.createVault : vaultState === 'checking' ? t.loading : t.unlockVault}</h2><p id="vault-passphrase-guidance">{t.passphraseHint}</p></div>
       {vaultState === 'new' && <form className="form-stack vault-form" onSubmit={props.onCreate}><label>{t.passphrase}<input aria-describedby="vault-passphrase-guidance" autoComplete="off" minLength={12} name="vault-passphrase" onChange={(event) => props.onPasswordChange(event.target.value)} required type="password" value={creatingPassword} /></label><label>{t.confirmPassphrase}<input aria-describedby="vault-passphrase-guidance" autoComplete="off" minLength={12} name="vault-passphrase-confirm" onChange={(event) => props.onConfirmPasswordChange(event.target.value)} required type="password" value={confirmPassword} /></label><button className="vault-add-button" disabled={busy} type="submit">{busy ? t.loading : t.create}</button></form>}
       {vaultState === 'locked' && <form className="form-stack vault-form" onSubmit={props.onUnlock}><label>{t.passphrase}<input aria-describedby="vault-passphrase-guidance" autoComplete="current-password" name="vault-passphrase" onChange={(event) => props.onUnlockPasswordChange(event.target.value)} required type="password" value={unlockPassword} /></label><button className="vault-add-button" disabled={busy} type="submit">{busy ? t.loading : t.unlock}</button></form>}
-      <details className="vault-restore-details remote-restore-details"><summary>{t.remoteRestoreTitle}</summary><p className="muted">{t.remoteRestoreBody}</p>{!props.remoteBackupConfigured ? <p className="remote-backup-unavailable" role="status">{t.remoteBackupUnavailable}</p> : <form className="restore-form" onSubmit={props.onRemoteRestore}><label>{t.remoteRestoreCode}<input autoCapitalize="characters" autoComplete="off" onChange={(event) => props.onRemoteRestoreCodeChange(event.target.value)} required spellCheck={false} type="text" value={props.remoteRestoreCode} /></label><label>{t.remoteRestorePhrase}<input autoComplete="off" onChange={(event) => props.onRestorePasswordChange(event.target.value)} required type="password" value={props.restorePassword} /></label><button className="button button-primary" disabled={busy || !props.remoteRestoreCode.trim() || !props.restorePassword} type="submit">{busy ? t.loading : t.remoteRestore}</button></form>}</details>
-      <details className="vault-restore-details"><summary>{t.restoreBackup}</summary><RestorePanel {...props} /></details>
+      <details className="vault-restore-details remote-restore-details" open={props.vaultIntent === 'restore'}><summary>{t.remoteRestoreTitle}</summary><RemoteRestoreForm {...props} /></details>
+      <details className="vault-restore-details" open={props.vaultIntent === 'restore'}><summary>{t.restoreBackup}</summary><RestorePanel {...props} /></details>
     </section>
   )
+}
+
+function RemoteRestoreForm(props: VaultProps) {
+  const { t, busy, remoteRestoreCode, restorePassword, remoteBackupConfigured } = props
+  return <><p className="muted">{t.remoteRestoreBody}</p>{!remoteBackupConfigured ? <p className="remote-backup-unavailable" role="status">{t.remoteBackupUnavailable}</p> : <form className="restore-form" onSubmit={props.onRemoteRestore}><label>{t.remoteRestoreCode}<input autoCapitalize="characters" autoComplete="off" onChange={(event) => props.onRemoteRestoreCodeChange(event.target.value)} required spellCheck={false} type="text" value={remoteRestoreCode} /></label><label>{t.remoteRestorePhrase}<input autoComplete="off" onChange={(event) => props.onRestorePasswordChange(event.target.value)} required type="password" value={restorePassword} /></label><button className="button button-primary" disabled={busy || !remoteRestoreCode.trim() || !restorePassword} type="submit">{busy ? t.loading : t.remoteRestore}</button></form>}</>
 }
 
 function BackupPanel(props: VaultProps) {
