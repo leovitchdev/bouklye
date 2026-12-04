@@ -41,7 +41,10 @@ describe('accessibility speech language', () => {
     fireEvent.click(document.querySelector('.accessibility-menu > summary')!)
     fireEvent.click(screen.getByRole('button', { name: 'Koute paj sa a' }))
 
-    expect(await screen.findByText('Pa gen vwa kreyòl pou telefòn nan. Lekti a pa kòmanse pou li pa pale yon lòt lang. Enstale done vwa kreyòl yo nan paramèt telefòn nan, oswa chwazi FR.')).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: 'Lekti an kreyòl pa disponib' })).toBeTruthy()
+    expect(screen.getByText(/Pa gen vwa kreyòl ki disponib/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Chanje koòdone a an fransè' }))
+    expect(screen.getByRole('button', { name: 'Français' }).getAttribute('aria-pressed')).toBe('true')
     expect(speak).not.toHaveBeenCalled()
   })
 

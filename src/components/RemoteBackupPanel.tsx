@@ -67,7 +67,7 @@ export function RemoteBackupPanel({ t, busy, configured, onUpload }: RemoteBacku
     <section aria-labelledby="remote-backup-title" className="panel remote-backup-panel">
       <div className="section-heading">
         <div><span className="eyebrow">{t.remoteBackupTitle}</span><h2 id="remote-backup-title">{t.remoteBackupTitle}</h2></div>
-        <span aria-hidden="true" className="backup-icon">☁</span>
+        <span aria-hidden="true" className="backup-icon"><img alt="" src="/assets/icons/backup.webp" /></span>
       </div>
       <p className="muted">{t.remoteBackupBody}</p>
       {!configured && <p className="remote-backup-unavailable" role="status">{t.remoteBackupUnavailable}</p>}

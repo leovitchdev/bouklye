@@ -29,7 +29,7 @@ describe('home design and safety notice', () => {
     expect(screen.getByText('Sur cet appareil, sauf si vous demandez une sauvegarde en ligne')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Kreyòl' }))
     expect(await screen.findByText('Pwoteje prèv ou yo. Kenbe kontwòl la.')).toBeTruthy()
-    expect(screen.getByText('Kache yon prèv')).toBeTruthy()
+    expect(screen.getByText('Sove prèv mwen yo')).toBeTruthy()
     expect(document.documentElement.lang).toBe('ht')
     fireEvent.click(screen.getByRole('button', { name: 'SOS' }))
     expect(screen.getByText('Se pa yon sèvis ijans.')).toBeTruthy()
@@ -197,14 +197,14 @@ describe('home design and safety notice', () => {
     const appShell = container.firstElementChild!
     fireEvent.click(container.querySelector('.accessibility-menu summary')!)
 
-    fireEvent.change(screen.getByLabelText('Taille du texte'), { target: { value: 'large' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Grande' }))
     expect(appShell.classList.contains('text-large')).toBe(true)
     expect(appShell.classList.contains('text-largest')).toBe(false)
 
-    fireEvent.change(screen.getByLabelText('Taille du texte'), { target: { value: 'largest' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Très grande' }))
     expect(appShell.classList.contains('text-largest')).toBe(true)
 
-    fireEvent.change(screen.getByLabelText('Taille du texte'), { target: { value: 'normal' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Normale' }))
     expect(appShell.classList.contains('text-normal')).toBe(true)
   })
 

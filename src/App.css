@@ -153,7 +153,8 @@
 .record-arrow { color: #90a095; }
 .empty-state { padding: 20px 10px; color: #8b968d; text-align: center; font-size: calc((12px) + var(--access-text-addition, 1px)); }
 .backup-panel { display: grid; gap: 13px; }
-.backup-icon { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 9px; color: #8b684b; background: #f3ede2; font-size: calc((19px) + var(--access-text-addition, 1px)); }
+.backup-icon { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 9px; background: #f3ede2; }
+.backup-icon img { display: block; width: 22px; height: 22px; object-fit: contain; }
 .restore-form { display: grid; gap: 12px; margin-top: 5px; padding-top: 15px; border-top: 1px solid #eceee7; }
 .restore-form h3 { margin: 0; color: #435c4e; font-family: Georgia,serif; font-size: calc((16px) + var(--access-text-addition, 1px)); font-weight: 600; }
 .restore-form label, .form-stack label, .mask-fields label { display: grid; gap: 6px; color: #5c6e62; font-size: calc((10px) + var(--access-text-addition, 1px)); font-weight: 700; }
@@ -893,6 +894,58 @@
 .accessibility-close { width: 44px; height: 44px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid #e1e2f5; border-radius: 13px; color: #35327e; background: #f7f6ff; font-size: 25px; line-height: 1; cursor: pointer; }
 .accessibility-close:hover { border-color: #8985e7; background: #eeecff; }
 .accessibility-panel .accessibility-note { color: #4c5575; }
+.accessibility-panel {
+  box-sizing: border-box;
+  width: min(306px,calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: min(64dvh,var(--accessibility-panel-max-height,520px));
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  overflow-x: hidden;
+}
+.accessibility-panel-heading { gap: 8px; }
+.accessibility-panel-heading h2 { min-width: 0; overflow-wrap: anywhere; font-size: 16px; }
+.accessibility-close { width: 44px; height: 44px; }
+.accessibility-controls { min-width: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+.accessibility-control-set { display: contents; }
+.accessibility-icon-button {
+  width: 100%;
+  min-width: 0;
+  min-height: 66px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  border: 1px solid #dfe1f3;
+  border-radius: 12px;
+  color: #272878;
+  background: #fff;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.accessibility-icon-button:hover { border-color: #8886e5; background: #f4f3ff; }
+.accessibility-icon-button[aria-pressed="true"] { border-color: #6253df; color: #251c9b; background: #eeecff; box-shadow: inset 0 0 0 1px #6253df; }
+.accessibility-icon-button:focus-visible { outline: 3px solid #392fd0; outline-offset: 2px; }
+.accessibility-icon-button.text-size-large { font-size: 23px; }
+.accessibility-icon-button.text-size-largest { font-size: 24px; }
+.accessibility-control-icon { width: 24px; height: 24px; }
+.accessibility-icon-button small { max-width: 100%; color: #45486c; font-size: 10px; font-weight: 650; line-height: 1.15; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+.accessibility-icon-button[aria-pressed="true"] small { color: #251c9b; }
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0,0,0,0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
 .accessibility-action {
   min-height: 48px;
   border-color: #dfe1f3;
@@ -908,7 +961,12 @@
   .app-shell .accessibility-menu { width: 48px; height: 48px; }
   .app-shell .accessibility-menu > summary { width: 48px; height: 48px; }
   .app-shell .accessibility-icon { width: 24px; height: 24px; }
-  .app-shell .accessibility-panel { width: min(340px,calc(100vw - 24px)); max-height: min(68dvh,var(--accessibility-panel-max-height,560px)); padding: 18px; }
+  .app-shell .accessibility-panel { width: min(306px,calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: min(64dvh,var(--accessibility-panel-max-height,520px)); padding: 12px; }
+}
+
+@media (max-width: 280px) {
+  .app-shell .accessibility-panel { width: calc(100vw - 16px); max-width: calc(100vw - 16px); padding: 8px; }
+  .app-shell .accessibility-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 
 @media (forced-colors: active) {
@@ -998,3 +1056,24 @@
   .guide-situation-detail { padding: 18px; }
   .guide-detail-action { width: 100%; }
 }
+/* Local speech language setup dialog */
+.speech-modal-backdrop { position: fixed; z-index: 1200; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(19 23 54 / 58%); backdrop-filter: blur(5px); }
+.speech-modal-dialog { position: relative; width: min(100%, 456px); max-height: min(90dvh, 700px); overflow-y: auto; padding: 30px; border: 1px solid rgb(76 80 190 / 18%); border-radius: 24px; background: #fff; color: #20244a; box-shadow: 0 24px 80px rgb(16 20 64 / 28%); }
+.speech-modal-heading { padding-right: 48px; }
+.speech-modal-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 16px; border: 1px solid #dfdcff; border-radius: 16px; color: #4438bb; background: linear-gradient(145deg, #f4f2ff, #eae8ff); }
+.speech-modal-icon svg { width: 26px; height: 26px; }
+.speech-modal-close { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; color: #424567; background: #f2f2f8; font-size: 28px; cursor: pointer; }
+.speech-modal-kicker { margin: 0 0 6px; color: #5b54a7; font-size: .72rem; font-weight: 800; letter-spacing: .1em; }
+.speech-modal-dialog h2 { margin: 0 0 12px; color: #22264d; font-size: 1.45rem; line-height: 1.25; overflow-wrap: anywhere; }
+.speech-modal-body { margin: 0; color: #565a76; font-size: 1rem; line-height: 1.6; }
+.speech-modal-status { display: flex; align-items: center; gap: 11px; margin: 18px 0 0; padding: 13px 15px; border: 1px solid #e2dfff; border-radius: 14px; background: #f7f6ff; color: #302b75; font-weight: 700; line-height: 1.45; }
+.speech-modal-status-mark { display: grid; flex: 0 0 27px; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: #e7e4ff; color: #39318f; font-size: .9rem; }
+.speech-modal-status-error, .speech-modal-status-unavailable { border-color: #f1dfc9; background: #fff9f1; color: #614523; }
+.speech-modal-status-error .speech-modal-status-mark, .speech-modal-status-unavailable .speech-modal-status-mark { background: #f6ead7; color: #684b24; }
+.speech-modal-after-hint { margin: 11px 1px 0; color: #656982; font-size: .88rem; line-height: 1.5; }
+.speech-modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.speech-modal-actions .button { min-height: 48px; }
+.speech-modal-actions .button-primary { box-shadow: 0 5px 14px rgb(49 42 176 / 16%); }
+.speech-modal-dialog :focus-visible { outline: 3px solid #5145d5; outline-offset: 3px; }
+@media (max-width: 520px) { .speech-modal-backdrop { align-items: end; padding: 12px; } .speech-modal-dialog { width: 100%; max-height: 88dvh; padding: 24px 20px max(22px, env(safe-area-inset-bottom)); border-radius: 22px 22px 18px 18px; } .speech-modal-heading { padding-right: 42px; } .speech-modal-actions { flex-direction: column; } .speech-modal-actions .button { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .speech-modal-backdrop { backdrop-filter: none; } }

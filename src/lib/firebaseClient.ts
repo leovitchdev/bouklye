@@ -2,22 +2,19 @@ import { getApp, getApps, initializeApp } from 'firebase/app'
 import { getStorage, type FirebaseStorage } from 'firebase/storage'
 
 const config = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  apiKey: 'AIzaSyC4V6pZP_E4VTNIaldrDnhunfLm-qUFqWk',
+  authDomain: 'bouklye-7b617.firebaseapp.com',
+  projectId: 'bouklye-7b617',
+  storageBucket: 'bouklye-7b617.firebasestorage.app',
+  messagingSenderId: '728603899417',
+  appId: '1:728603899417:web:1c3be08a654c3053ae5c88',
+  measurementId: 'G-K7SM2X8RWL',
 }
 
-const hasFirebaseConfig = Object.values(config).every((value) => typeof value === 'string' && value.trim().length > 0)
+const app = getApps().some((existing) => existing.name === '[DEFAULT]')
+  ? getApp()
+  : initializeApp(config)
+const storage: FirebaseStorage = getStorage(app)
 
-let storage: FirebaseStorage | null = null
-if (hasFirebaseConfig) {
-  const app = getApps().some((existing) => existing.name === '[DEFAULT]')
-    ? getApp()
-    : initializeApp(config)
-  storage = getStorage(app)
-}
-
-/** Null until a Firebase Web app and Storage bucket are configured at build time. */
+/** Firebase Storage for the bouklye-7b617 project. */
 export const remoteBackupStorage = storage

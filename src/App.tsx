@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { RedactionEditor } from './components/RedactionEditor'
 import { RemoteBackupPanel } from './components/RemoteBackupPanel'
+import { SpeechLanguageModal, type SpeechInstallerStatus } from './components/SpeechLanguageModal'
 import { copy, type Language } from './i18n'
 import { createVaultSettings, unlockVault, type VaultSettings } from './lib/crypto'
 import { exportFile, isNativeApp } from './lib/fileExport'
@@ -12,6 +13,7 @@ import {
 import { validateImageDimensions } from './lib/redaction'
 import { createShakeDetector } from './lib/shakeLock'
 import { findSpeechVoice } from './lib/speech'
+import { isAndroidTtsInstallerAvailable, openAndroidTtsInstaller } from './lib/ttsInstaller'
 import { VAULT_IDLE_TIMEOUT_MS, watchVaultSession } from './lib/sessionLock'
 import {
   createImageRecord,
@@ -57,6 +59,21 @@ interface OpenedRecord {
   id: string
   blob: Blob
   metadata: ImageMetadata
+}
+
+type AccessibilityIconName = 'text' | 'contrast' | 'up' | 'down' | 'shake' | 'speaker' | 'stop'
+
+function AccessibilityIcon({ name }: { name: AccessibilityIconName }) {
+  const paths: Record<AccessibilityIconName, React.ReactNode> = {
+    text: <><path d="M4 19 10 5l6 14M6.5 13h7"/><path d="M18 8v11m-2-8h4"/></>,
+    contrast: <><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z"/></>,
+    up: <><path d="m5 14 7-7 7 7"/><path d="M12 7v13"/></>,
+    down: <><path d="m5 10 7 7 7-7"/><path d="M12 4v13"/></>,
+    shake: <><path d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="6" y="11" width="12" height="10" rx="2"/><path d="m3 5 2 2m14-2-2 2M3 16l2-1m14 1-2-1"/></>,
+    speaker: <><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M16 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/></>,
+    stop: <><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="m17 9 5 6m0-6-5 6"/></>,
+  }
+  return <svg aria-hidden="true" className="accessibility-control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
 }
 
 function getInitialLanguage(): Language {
@@ -138,6 +155,8 @@ function App() {
   const [accessibilityShortcutPosition, setAccessibilityShortcutPosition] = useState<ShortcutPosition | undefined>(getInitialShortcutPosition)
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [speechVoices, setSpeechVoices] = useState<SpeechSynthesisVoice[]>([])
+  const [speechModalOpen, setSpeechModalOpen] = useState(false)
+  const [speechInstallerStatus, setSpeechInstallerStatus] = useState<SpeechInstallerStatus>('prompt')
   const [screen, setScreen] = useState<Screen>('home')
   const [backupIntent, setBackupIntent] = useState(false)
   const [vaultState, setVaultState] = useState<VaultState>('checking')
@@ -641,7 +660,8 @@ function App() {
     const availableVoices = synthesis.getVoices()
     const voice = findSpeechVoice(availableVoices.length ? availableVoices : speechVoices, language)
     if (!voice) {
-      tell(t.speechLanguageUnavailable)
+      setSpeechInstallerStatus('prompt')
+      setSpeechModalOpen(true)
       return
     }
     const mainContent = document.getElementById('main-content')
@@ -660,6 +680,45 @@ function App() {
     setIsSpeaking(true)
     synthesis.speak(utterance)
   }, [language, speechVoices, t, tell])
+
+  const checkSpeechVoice = useCallback(() => {
+    const voices = window.speechSynthesis?.getVoices() ?? []
+    if (voices.length) setSpeechVoices(voices)
+    return Boolean(findSpeechVoice(voices.length ? voices : speechVoices, language))
+  }, [language, speechVoices])
+
+  const openSpeechInstaller = useCallback(async () => {
+    setSpeechInstallerStatus('opening')
+    try {
+      await openAndroidTtsInstaller()
+      let foundVoice = checkSpeechVoice()
+      for (let attempt = 0; !foundVoice && attempt < 6; attempt += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 350))
+        foundVoice = checkSpeechVoice()
+      }
+      setSpeechInstallerStatus(foundVoice ? 'ready' : 'unavailable')
+    } catch {
+      setSpeechInstallerStatus('error')
+    }
+  }, [checkSpeechVoice])
+
+  const retrySpeechVoiceCheck = useCallback(() => {
+    setSpeechInstallerStatus(checkSpeechVoice() ? 'ready' : 'unavailable')
+  }, [checkSpeechVoice])
+
+  const closeSpeechModal = useCallback(() => setSpeechModalOpen(false), [])
+
+  const useFrenchForSpeech = useCallback(() => {
+    window.speechSynthesis?.cancel()
+    setIsSpeaking(false)
+    setSpeechModalOpen(false)
+    setLanguage('fr')
+  }, [])
+
+  const listenAfterInstallingVoice = useCallback(() => {
+    setSpeechModalOpen(false)
+    speakCurrentPage()
+  }, [speakCurrentPage])
 
   const stopSpeaking = useCallback(() => {
     window.speechSynthesis?.cancel()
@@ -783,18 +842,25 @@ function App() {
           ><img alt="" className="accessibility-icon" draggable={false} src="/assets/icons/accessibility.webp" /></summary>
           <div className="accessibility-panel" aria-labelledby="accessibility-panel-title" role="region">
             <div className="accessibility-panel-heading"><h2 id="accessibility-panel-title">{t.accessibility}</h2><button aria-label={t.accessibilityClose} className="accessibility-close" onClick={() => { accessibilityMenuRef.current!.open = false; accessibilityMenuRef.current!.querySelector('summary')?.focus() }} type="button">×</button></div>
-            <p className="accessibility-note" id="accessibility-shortcut-move-hint">{t.accessibilityShortcutHint}</p>
-            <label className="accessibility-setting">{t.textSize}<select value={accessibility.textSize} onChange={(event) => setAccessibility((previous) => ({ ...previous, textSize: event.target.value as AccessibilityPreferences['textSize'] }))}><option value="normal">{t.textNormal}</option><option value="large">{t.textLarge}</option><option value="largest">{t.textLargest}</option></select></label>
-            <button aria-pressed={accessibility.highContrast} className="accessibility-action" onClick={() => setAccessibility((previous) => ({ ...previous, highContrast: !previous.highContrast }))} type="button">{accessibility.highContrast ? t.contrastOn : t.contrastOff}</button>
-            <fieldset className="dock-setting"><legend>{t.navPosition}</legend><label><input checked={accessibility.dockPosition === 'bottom'} name="dock-position" onChange={() => setAccessibility((previous) => ({ ...previous, dockPosition: 'bottom' }))} type="radio" />{t.navBottom}</label><label><input checked={accessibility.dockPosition === 'top'} name="dock-position" onChange={() => setAccessibility((previous) => ({ ...previous, dockPosition: 'top' }))} type="radio" />{t.navTop}</label></fieldset>
+            <p className="sr-only" id="accessibility-shortcut-move-hint">{t.accessibilityShortcutHint}</p>
+            <div className="accessibility-controls">
+              <div aria-label={t.textSize} className="accessibility-control-set" role="group">
+                {(['normal', 'large', 'largest'] as const).map((size, index) => <button aria-label={[t.textNormal, t.textLarge, t.textLargest][index]} aria-pressed={accessibility.textSize === size} className={`accessibility-icon-button text-size-${size}`} key={size} onClick={() => setAccessibility((previous) => ({ ...previous, textSize: size }))} title={[t.textNormal, t.textLarge, t.textLargest][index]} type="button"><span aria-hidden="true">A{index ? '+'.repeat(index) : ''}</span><small>{[t.textNormal, t.textLarge, t.textLargest][index]}</small></button>)}
+              </div>
+              <button aria-label={accessibility.highContrast ? t.contrastOn : t.contrastOff} aria-pressed={accessibility.highContrast} className="accessibility-icon-button" onClick={() => setAccessibility((previous) => ({ ...previous, highContrast: !previous.highContrast }))} title={accessibility.highContrast ? t.contrastOn : t.contrastOff} type="button"><AccessibilityIcon name="contrast" /><small>{language === 'fr' ? 'Contraste' : 'Kontras'}</small></button>
+              <div aria-label={t.navPosition} className="accessibility-control-set" role="group">
+                <button aria-label={t.navTop} aria-pressed={accessibility.dockPosition === 'top'} className="accessibility-icon-button" onClick={() => setAccessibility((previous) => ({ ...previous, dockPosition: 'top' }))} title={t.navTop} type="button"><AccessibilityIcon name="up" /><small>{language === 'fr' ? 'Haut' : 'Anwo'}</small></button>
+                <button aria-label={t.navBottom} aria-pressed={accessibility.dockPosition === 'bottom'} className="accessibility-icon-button" onClick={() => setAccessibility((previous) => ({ ...previous, dockPosition: 'bottom' }))} title={t.navBottom} type="button"><AccessibilityIcon name="down" /><small>{language === 'fr' ? 'Bas' : 'Anba'}</small></button>
+              </div>
             {vaultState === 'open' && <>
-              <button aria-describedby="shake-lock-note" aria-pressed={accessibility.shakeToLock} className="accessibility-action" onClick={toggleShakeToLock} type="button">{accessibility.shakeToLock ? t.shakeLockOff : t.shakeLockOn}</button>
-              <p className="accessibility-note" id="shake-lock-note">{t.shakeLockNote}</p>
+              <button aria-describedby="shake-lock-note" aria-label={accessibility.shakeToLock ? t.shakeLockOff : t.shakeLockOn} aria-pressed={accessibility.shakeToLock} className="accessibility-icon-button" onClick={toggleShakeToLock} title={accessibility.shakeToLock ? t.shakeLockOff : t.shakeLockOn} type="button"><AccessibilityIcon name="shake" /><small>{language === 'fr' ? 'Verrou' : 'Fèmen'}</small></button>
+              <p className="sr-only" id="shake-lock-note">{t.shakeLockNote}</p>
             </>}
-            <button aria-describedby={screen === 'vault' && vaultState === 'open' ? 'speech-privacy-note' : undefined} className="accessibility-action" onClick={isSpeaking ? stopSpeaking : speakCurrentPage} type="button">{isSpeaking ? t.stopReading : t.readPage}</button>
-            <p className="accessibility-note">{t.tripleTapReadNote}</p>
-            {screen === 'vault' && vaultState === 'open' && <p className="accessibility-note" id="speech-privacy-note">{t.speechPrivacyNote}</p>}
-            <p className="accessibility-note">{t.accessibilityNote}</p>
+              <button aria-describedby={screen === 'vault' && vaultState === 'open' ? 'speech-privacy-note' : undefined} aria-label={isSpeaking ? t.stopReading : t.readPage} aria-pressed={isSpeaking} className="accessibility-icon-button" onClick={isSpeaking ? stopSpeaking : speakCurrentPage} title={isSpeaking ? t.stopReading : t.readPage} type="button"><AccessibilityIcon name={isSpeaking ? 'stop' : 'speaker'} /><small>{isSpeaking ? (language === 'fr' ? 'Stop' : 'Sispann') : (language === 'fr' ? 'Écouter' : 'Koute')}</small></button>
+            </div>
+            <p className="sr-only">{t.tripleTapReadNote}</p>
+            {screen === 'vault' && vaultState === 'open' && <p className="sr-only" id="speech-privacy-note">{t.speechPrivacyNote}</p>}
+            <p className="sr-only">{t.accessibilityNote}</p>
           </div>
         </details>
       </header>
@@ -863,6 +929,30 @@ function App() {
           </footer>
         </main>
       </div>
+      <SpeechLanguageModal
+        open={speechModalOpen}
+        isAndroid={isAndroidTtsInstallerAvailable()}
+        status={speechInstallerStatus}
+        kicker={t.speechModalKicker}
+        title={t.speechModalTitle}
+        body={isAndroidTtsInstallerAvailable() ? t.speechModalAndroidBody : t.speechModalWebBody}
+        afterFrenchHint={t.speechModalFrenchHint}
+        notStartedLabel={t.speechModalNotStarted}
+        installLabel={t.speechModalInstall}
+        retryLabel={t.speechModalRetry}
+        closeLabel={t.speechModalClose}
+        openingLabel={t.speechModalOpening}
+        readyLabel={t.speechModalReady}
+        listenLabel={t.speechModalListen}
+        unavailableLabel={t.speechModalUnavailable}
+        errorLabel={t.speechModalError}
+        useFrenchLabel={t.speechUseFrench}
+        onClose={closeSpeechModal}
+        onInstall={openSpeechInstaller}
+        onRetry={retrySpeechVoiceCheck}
+        onListen={listenAfterInstallingVoice}
+        onUseFrench={useFrenchForSpeech}
+      />
     </div>
   )
 }

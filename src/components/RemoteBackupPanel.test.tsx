@@ -23,6 +23,12 @@ const t = {
 afterEach(cleanup)
 
 describe('RemoteBackupPanel', () => {
+  it('uses the shared backup WebP icon instead of a text glyph', () => {
+    const { container } = render(<RemoteBackupPanel busy={false} configured={false} onUpload={vi.fn()} t={t} />)
+    expect(container.querySelector('.backup-icon img')?.getAttribute('src')).toBe('/assets/icons/backup.webp')
+    expect(container.querySelector('.backup-icon img')?.getAttribute('alt')).toBe('')
+  })
+
   it('keeps the button visible but unavailable when Firebase is not configured', () => {
     render(<RemoteBackupPanel busy={false} configured={false} onUpload={vi.fn()} t={t} />)
     expect((screen.getByRole('button', { name: t.remoteBackupCreate }) as HTMLButtonElement).disabled).toBe(true)
