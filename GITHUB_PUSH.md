@@ -31,7 +31,7 @@ Le premier commit du projet a été poussé sur `main` sous `bd60447`.
 
 - Domaine canonique prévu : <https://bouklye.org>.
 - Le workflow `.github/workflows/pages.yml` compile le site avec `npm ci` et `npm run build`, puis publie `dist/` sur GitHub Pages à chaque push sur `main`, après activation de cette source.
-- `CNAME` conserve le domaine dans le dépôt; la configuration Pages du dépôt doit également avoir `bouklye.org` comme domaine personnalisé et la source de publication `GitHub Actions`. L’API a renvoyé 404 avec le compte CLI connecté (qui n’a pas les droits d’administration); un administrateur du dépôt devra effectuer ce réglage sous **Settings → Pages**.
+- `CNAME` conserve le domaine dans le dépôt; les réglages Pages visibles dans GitHub sont `bouklye.org`, DNS validé, HTTPS activé et source `GitHub Actions`.
 - `public/robots.txt` et `public/sitemap.xml` déclarent uniquement l’accueil, car les écrans internes sont des états de l’application sans URL partageable distincte.
 - L’image de partage social est générée depuis `design-src/og-bouklye.svg` vers `public/og-bouklye.png`.
 - Le fournisseur DNS doit pointer `@` vers les quatre adresses A publiées par GitHub Pages et, si le sous-domaine `www` est utilisé, `www` vers `leovitchdev.github.io`. Retirer tout ancien enregistrement de parking pour `@`. Les enregistrements sont détaillés dans la documentation GitHub Pages : <https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site>.

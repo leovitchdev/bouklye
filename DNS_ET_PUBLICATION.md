@@ -7,6 +7,12 @@
 - La compilation et le workflow de publication sont définis dans `.github/workflows/pages.yml`.
 - SEO : titre, description, URL canonique, cartes Open Graph/Twitter, `robots.txt`, `sitemap.xml` et image sociale 1200 × 630.
 
+## État vérifié le 4 décembre 2026
+
+- Les enregistrements DNS A du domaine racine répondent désormais avec les quatre adresses GitHub Pages.
+- La page GitHub Pages du dépôt affiche **GitHub Actions** comme source, `bouklye.org` comme domaine, un contrôle DNS réussi et HTTPS activé.
+- Le site public répond toutefois encore avec l’ancien HTML qui référence directement `/src/main.tsx`; cet artefact ne correspond pas au build Vite `dist/`. Après le dernier commit, vérifier que le workflow `Deploy NEXT_BOUKLYE to GitHub Pages` est le dernier déploiement actif et que la page sert `/assets/index-….js` ainsi que les fichiers du dossier `public/`.
+
 Le domaine racine `bouklye.org` ne doit pas recevoir un CNAME DNS standard. Dans la zone DNS du registrar, remplacer les enregistrements A de stationnement pour `@` par ces quatre valeurs :
 
 | Type | Nom | Valeur |
@@ -26,13 +32,11 @@ Ne pas créer de CNAME wildcard. Les adresses IPv6 AAAA officielles sont faculta
 
 ## Activation GitHub Pages
 
-Un token sans droit administrateur n’a pas permis de changer la configuration Pages via l’API. Un administrateur du dépôt doit :
+La configuration actuelle est déjà enregistrée dans les réglages Pages. Pour la recontrôler :
 
-1. Ouvrir **Settings → Pages** dans `leovitchdev/bouklye`.
-2. Choisir **GitHub Actions** comme source de publication.
-3. Enregistrer `bouklye.org` comme domaine personnalisé.
-4. Une fois le DNS propagé, vérifier le domaine et activer **Enforce HTTPS** si GitHub le propose.
-5. Vérifier le dernier workflow dans l’onglet **Actions**, puis ouvrir `https://bouklye.org/robots.txt` et `https://bouklye.org/sitemap.xml`.
+1. Ouvrir **Settings → Pages** dans `leovitchdev/bouklye` et confirmer **GitHub Actions** comme source.
+2. Confirmer `bouklye.org` comme domaine personnalisé et **Enforce HTTPS** activé.
+3. Vérifier le dernier workflow dans l’onglet **Actions**, puis ouvrir `https://bouklye.org/robots.txt` et `https://bouklye.org/sitemap.xml`.
 
 Référence officielle pour les IP A/AAAA et le CNAME `www` : <https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site>.
 
